@@ -15,5 +15,6 @@
   },
   "buses": [{"name": "main", "between": ["U1", "U2"], "width": 0.1}],
   "fanout": "auto",
+  "pair_suffixes": [["_P", "_N"], ["+", "-"], ["_P_C", "_N_C"]],
   "finish": {"rounds": 3, "pairs": "auto"}
 }
