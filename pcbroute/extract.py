@@ -72,7 +72,10 @@ for t in sorted(b.GetTracks(), key=_track_key):
             o['shapes'][L].append({'k': 'seg', 'a': [t.GetStart().x / M, t.GetStart().y / M], 'b': [t.GetEnd().x / M, t.GetEnd().y / M],
                                    'r': t.GetWidth() / M / 2, 'net': t.GetNetname(), 'ref': 'trk', 'locked': t.IsLocked(),
                                    'id': t.m_Uuid.AsString(), **({'arc': True} if t.GetClass() == 'PCB_ARC' else {})})
-for z in b.Zones():
+# footprint keep-outs (a module's antenna area, a "no copper under the body" box) are rule areas too: without
+# them the router puts tracks and vias where KiCad's DRC then reports items_not_allowed
+_fz = [z for f in b.Footprints() for z in f.Zones() if z.GetIsRuleArea()]
+for z in list(b.Zones()) + _fz:
     e = {'layers': [b.GetLayerName(x) for x in z.GetLayerSet().Seq()], 'net': z.GetNetname(), 'name': z.GetZoneName(),
          'pts': poly(z.Outline()), 'notracks': z.GetIsRuleArea() and z.GetDoNotAllowTracks(),
          'novias': z.GetIsRuleArea() and z.GetDoNotAllowVias(), 'priority': z.GetAssignedPriority()}
