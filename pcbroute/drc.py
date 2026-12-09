@@ -4,10 +4,12 @@ import json, math, os, re, shutil, subprocess, tempfile
 from . import kicad
 KICAD_CLI = kicad.cli() or 'kicad-cli'
 LAST_ERROR = ''     # what kicad-cli said when it wrote no report
-PAT = [('pad', re.compile(r'^Pad (\S+) \[(.*)\] of (\S+) on (\S+)')),
+# KiCad words a through-hole pad 'PTH pad 1 [NET] of J2' (no layer) and, from KiCad 10, a zone
+# 'Zone [GND] on B.Cu, priority 0' (no name in quotes): both must still give the net
+PAT = [('pad', re.compile(r'^(?:N?PTH )?[Pp]ad (\S+) \[(.*)\] of (\S+)(?: on (\S+))?')),
        ('track', re.compile(r'^Track \[(.*)\] on (\S+)')),
        ('via', re.compile(r'^Via \[(.*)\] on')),
-       ('zone', re.compile(r"^Zone '.*' \[(.*)\] on (\S+)"))]
+       ('zone', re.compile(r"^Zone(?: '.*')? \[(.*)\] on (\S+)"))]
 
 
 def item(it):
@@ -17,7 +19,7 @@ def item(it):
         if not m:
             continue
         if k == 'pad':
-            return {'k': k, 'n': m.group(1), 'net': m.group(2), 'ref': m.group(3), 'layer': m.group(4).rstrip(','), 'x': x, 'y': y}
+            return {'k': k, 'n': m.group(1), 'net': m.group(2), 'ref': m.group(3), 'layer': (m.group(4) or '*.Cu').rstrip(','), 'x': x, 'y': y}
         if k == 'via':
             return {'k': k, 'net': m.group(1), 'x': x, 'y': y}
         return {'k': k, 'net': m.group(1), 'layer': m.group(2).rstrip(','), 'x': x, 'y': y}
